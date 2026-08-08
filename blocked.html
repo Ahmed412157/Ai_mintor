@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تم إيقاف الوصول - AI Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-base:     #0e1210;
+        --bg-card:     #1a1008;
+        --primary:     #10b981;
+        --danger:      #ef4444;
+        --danger-dim:  rgba(239,68,68,0.10);
+        --danger-glow: rgba(239,68,68,0.30);
+        --warn:        #f59e0b;
+        --text-primary: #ecfdf5;
+        --text-muted:   #6b7280;
+        --border:       rgba(239,68,68,0.20);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+        font-family: 'Cairo', sans-serif;
+        background: var(--bg-base);
+        color: var(--text-primary);
+        min-height: 100vh;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden;
+    }
+
+    /* خلفية حمرا خافتة متحركة */
+    body::before {
+        content: '';
+        position: fixed; inset: 0;
+        background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(239,68,68,0.08) 0%, transparent 70%);
+        animation: pulse-bg 4s ease-in-out infinite;
+        pointer-events: none;
+    }
+    @keyframes pulse-bg {
+        0%,100% { opacity:0.6; }
+        50%      { opacity:1; }
+    }
+
+    canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+    .lockout-card {
+        position: relative; z-index: 1;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 52px 48px;
+        max-width: 560px; width: 90%;
+        text-align: center;
+        box-shadow:
+            0 0 0 1px rgba(239,68,68,0.08),
+            0 40px 80px rgba(0,0,0,0.6),
+            inset 0 1px 0 rgba(239,68,68,0.06);
+        animation: card-in 0.6s cubic-bezier(0.16,1,0.3,1);
+    }
+    @keyframes card-in {
+        from { opacity:0; transform:scale(0.92) translateY(20px); }
+        to   { opacity:1; transform:scale(1)    translateY(0); }
+    }
+
+    /* أيقونة الحظر */
+    .block-icon {
+        width: 90px; height: 90px; margin: 0 auto 28px;
+        background: var(--danger-dim);
+        border: 2px solid var(--border);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 42px;
+        box-shadow: 0 0 40px var(--danger-glow);
+        animation: icon-shake 0.6s ease 0.4s both;
+    }
+    @keyframes icon-shake {
+        0%,100%{ transform:rotate(0deg); }
+        20%    { transform:rotate(-8deg); }
+        40%    { transform:rotate(8deg); }
+        60%    { transform:rotate(-5deg); }
+        80%    { transform:rotate(5deg); }
+    }
+
+    .block-title {
+        font-size: 26px; font-weight: 900;
+        color: var(--danger);
+        margin-bottom: 8px;
+        letter-spacing: 0.3px;
+    }
+
+    .block-subtitle {
+        font-size: 15px; color: var(--warn);
+        font-weight: 700; margin-bottom: 24px;
+    }
+
+    .divider {
+        height: 1px; background: var(--border);
+        margin: 24px 0;
+    }
+
+    .block-body {
+        font-size: 14px; color: #9ca3af;
+        line-height: 1.9;
+        margin-bottom: 28px;
+    }
+
+    .block-body strong { color: var(--text-primary); }
+
+    /* Info box */
+    .info-box {
+        background: rgba(245,158,11,0.08);
+        border: 1px solid rgba(245,158,11,0.25);
+        border-radius: 12px;
+        padding: 16px 20px;
+        font-size: 13px; color: #fbbf24;
+        line-height: 1.7; margin-bottom: 28px;
+        text-align: right;
+    }
+
+    /* Student info */
+    .student-info {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 13px; color: var(--text-muted);
+        text-align: right; margin-bottom: 28px;
+        display: flex; flex-direction: column; gap: 6px;
+    }
+    .student-info span { display:flex; justify-content:space-between; }
+    .student-info b { color: var(--text-primary); }
+
+    /* Blocked badge */
+    .blocked-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(239,68,68,0.12);
+        border: 1px solid rgba(239,68,68,0.30);
+        color: var(--danger);
+        padding: 10px 22px; border-radius: 30px;
+        font-size: 13px; font-weight: 700;
+        letter-spacing: 0.5px;
+        animation: badge-pulse 2s infinite;
+    }
+    @keyframes badge-pulse {
+        0%,100%{ box-shadow:0 0 0 0 rgba(239,68,68,0.3); }
+        50%    { box-shadow:0 0 0 8px rgba(239,68,68,0); }
+    }
+
+    .timestamp { font-size: 11px; color: var(--text-muted); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="lockout-card">
+    <div class="block-icon">🚫</div>
+
+    <div class="block-title">تم إيقاف وصولك</div>
+    <div class="block-subtitle">محاولة غش مكتشفة</div>
+
+    <div class="divider"></div>
+
+    <div class="block-body">
+        تم رصد <strong>مخالفات متكررة</strong> خلال فترة الامتحان من قِبَل نظام المراقبة بالذكاء الاصطناعي،
+        مما أدى إلى <strong>إنهاء جلستك تلقائياً</strong> وحظر إمكانية إعادة الدخول.
+    </div>
+
+    <div class="info-box">
+        ⚠️ لن تتمكن من الدخول إلى المنصة مرة أخرى من هذا الجهاز.<br>
+        يرجى التواصل مع <strong>المشرف أو المدرب</strong> لمناقشة الوضع وطلب إعادة التفعيل.
+    </div>
+
+    <div class="student-info" id="studentInfo">
+        <span><b>الحساب</b> <span id="si-email">—</span></span>
+        <span><b>وقت الإنهاء</b> <span id="si-time">—</span></span>
+        <span><b>نقاط المخالفة</b> <span id="si-score">—</span></span>
+        <span><b>عدد التحذيرات</b> <span id="si-warns">—</span></span>
+    </div>
+
+    <div class="blocked-badge">
+        🔒 &nbsp; الحساب محظور — تواصل مع المشرف
+    </div>
+
+    <div class="timestamp" id="ts"></div>
+</div>
+
+<script>
+    // قراءة بيانات الحظر من localStorage
+    const blockData = JSON.parse(localStorage.getItem('examBlock') || '{}');
+
+    document.getElementById('si-email').textContent = localStorage.getItem('userEmail') || '—';
+    document.getElementById('si-time').textContent  = blockData.time  || new Date().toLocaleTimeString('ar-EG');
+    document.getElementById('si-score').textContent = blockData.score ? blockData.score + ' / 100' : '—';
+    document.getElementById('si-warns').textContent = blockData.warns ? blockData.warns + ' تحذيرات' : '—';
+    document.getElementById('ts').textContent = 'تم التسجيل في: ' + (blockData.timestamp || new Date().toLocaleString('ar-EG'));
+
+    // منع الرجوع — الطالب لا يقدر يرجع لصفحة الامتحان
+    history.pushState(null, '', location.href);
+    window.addEventListener('popstate', () => history.pushState(null, '', location.href));
+
+    // Particle background (أحمر)
+    const canvas = document.getElementById('bg');
+    const ctx    = canvas.getContext('2d');
+    function initCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+    const particles = [];
+    class P {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.r = Math.random() * 1.4 + 0.3;
+            this.sx = (Math.random() - 0.5) * 0.4;
+            this.sy = (Math.random() - 0.5) * 0.4;
+            this.a = Math.random() * 0.25 + 0.05;
+        }
+        step() {
+            this.x += this.sx; this.y += this.sy;
+            if (this.x < 0) this.x = canvas.width;
+            if (this.x > canvas.width) this.x = 0;
+            if (this.y < 0) this.y = canvas.height;
+            if (this.y > canvas.height) this.y = 0;
+            ctx.fillStyle = `rgba(239,68,68,${this.a})`;
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2); ctx.fill();
+        }
+    }
+    for (let i = 0; i < 70; i++) particles.push(new P());
+    function draw() { ctx.clearRect(0,0,canvas.width,canvas.height); particles.forEach(p=>p.step()); requestAnimationFrame(draw); }
+    window.addEventListener('resize', initCanvas);
+    initCanvas(); draw();
+</script>
+</body>
+</html>

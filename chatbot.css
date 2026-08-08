@@ -1,0 +1,121 @@
+/* ══════════════════════════════════════════
+   CHATBOT — ألوان متناسبة مع صفحة الامتحان
+   (Emerald & Dark theme)
+   ══════════════════════════════════════════ */
+
+/* زرار الشات */
+#chatToggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.40);
+    z-index: 5000;
+    transition: all 0.25s;
+    border: 1px solid rgba(16,185,129,0.50);
+}
+#chatToggle:hover {
+    transform: scale(1.08);
+    box-shadow: 0 6px 28px rgba(16,185,129,0.55);
+}
+
+/* نافذة الشات */
+#chatbot {
+    position: fixed;
+    bottom: 86px;
+    right: 24px;
+    width: 300px;
+    height: 420px;
+    background: #0e1a10;
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(16,185,129,0.10);
+    z-index: 4999;
+    animation: chatFadeIn 0.3s ease;
+}
+
+@keyframes chatFadeIn {
+    from { opacity:0; transform:translateY(12px) scale(0.97); }
+    to   { opacity:1; transform:translateY(0)   scale(1); }
+}
+
+/* هيدر */
+#chatHeader {
+    background: linear-gradient(135deg, #064e3b, #065f46);
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #ecfdf5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(16,185,129,0.20);
+    font-family: 'Cairo', sans-serif;
+}
+
+#closeChat {
+    cursor: pointer;
+    font-size: 15px;
+    color: #6ee7b7;
+    transition: color 0.2s;
+    line-height: 1;
+}
+#closeChat:hover { color: #fff; }
+
+/* منطقة الرسائل */
+#chatMessages {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16,185,129,0.20) transparent;
+    background: #0e1a10;
+}
+
+/* رسالة البوت */
+.bot-msg {
+    align-self: flex-start;
+    background: rgba(16,185,129,0.10);
+    border: 1px solid rgba(16,185,129,0.18);
+    color: #ecfdf5;
+    padding: 8px 12px;
+    border-radius: 12px 12px 12px 2px;
+    max-width: 88%;
+    font-size: 12px;
+    line-height: 1.6;
+    font-family: 'Cairo', sans-serif;
+}
+
+/* رسالة المستخدم */
+.user-msg {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 12px 12px 2px 12px;
+    max-width: 80%;
+    font-size: 12px;
+    line-height: 1.5;
+    font-family: 'Cairo', sans-serif;
+}
+
+/* إخفاء الـ input (مش محتاجينه — الشات بالأزرار فقط) */
+#chatInput { display: none; }
+
+/* hidden utility */
+.hidden { display: none !important; }

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Monitor Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base:        #0e1210;
+            --bg-card:        #141a16;
+            --bg-elevated:    #1c2620;
+            --primary:        #10b981;
+            --primary-lite:   #34d399;
+            --primary-dark:   #059669;
+            --primary-dim:    rgba(16,185,129,0.12);
+            --primary-border: rgba(16,185,129,0.30);
+            --primary-glow:   rgba(16,185,129,0.35);
+            --accent:         #f59e0b;
+            --accent-lite:    #fbbf24;
+            --danger:         #ef4444;
+            --text-primary:   #ecfdf5;
+            --text-secondary: #6ee7b7;
+            --text-muted:     #4b7c68;
+            --border:         rgba(16,185,129,0.10);
+            --border-lite:    rgba(16,185,129,0.20);
+            --glass:          rgba(20,26,22,0.75);
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            height: 100vh; overflow: hidden;
+            background: var(--bg-base);
+            display: flex; justify-content: center; align-items: center;
+            color: var(--text-primary);
+            font-family: 'Cairo', 'Segoe UI', sans-serif;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 70% 50% at 15% 10%, rgba(16,185,129,0.09) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 40% at 85% 90%, rgba(245,158,11,0.07) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        canvas { position: fixed; top:0; left:0; width:100%; height:100%; z-index:0; }
+
+        /* ── About link ── */
+        .about-link {
+            position: fixed; top: 20px; left: 20px; z-index: 10;
+            background: var(--glass); backdrop-filter: blur(10px);
+            color: var(--text-muted); padding: 7px 16px;
+            border-radius: 20px; border: 1px solid var(--border-lite);
+            text-decoration: none; font-weight: 600; font-size: 12px;
+            transition: all 0.2s;
+        }
+        .about-link:hover { color: var(--primary); border-color: var(--primary-border); }
+
+        /* ── Lang switch ── */
+        .lang-switch {
+            position: fixed; top: 20px; right: 20px; z-index: 10;
+            background: var(--glass); backdrop-filter: blur(10px);
+            border: 1px solid var(--border-lite); color: var(--text-secondary);
+            padding: 8px 16px; border-radius: 20px; cursor: pointer;
+            font-size: 13px; font-weight: 600; font-family: 'Cairo', sans-serif;
+            transition: all 0.2s;
+        }
+        .lang-switch:hover { border-color: var(--primary-border); color: var(--primary-lite); }
+
+        /* ── Wrapper ── */
+        .wrapper {
+            display: flex; gap: 60px; align-items: center;
+            z-index: 2; flex-wrap: wrap; justify-content: center;
+            padding: 20px;
+        }
+
+        /* ── Left branding ── */
+        .left { text-align: inherit; max-width: 400px; }
+
+        .eye {
+            width: 110px; height: 110px; margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px var(--primary-glow));
+        }
+
+        .left h1 {
+            font-size: 38px; font-weight: 900;
+            background: linear-gradient(135deg, var(--primary-lite), var(--accent-lite));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .left p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+
+        /* ── Card ── */
+        .card {
+            width: 380px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-lite);
+            border-radius: 20px; padding: 35px;
+            box-shadow:
+                0 0 0 1px rgba(16,185,129,0.08),
+                0 25px 60px rgba(0,0,0,0.5),
+                inset 0 1px 0 rgba(16,185,129,0.06);
+        }
+
+        .card h2 {
+            font-size: 22px; font-weight: 700;
+            color: var(--text-primary); margin-bottom: 6px;
+        }
+
+        .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+
+        /* ── Inputs ── */
+        .input-group { margin-bottom: 16px; }
+
+        .input-group label {
+            font-size: 12px; color: var(--text-secondary);
+            margin-bottom: 6px; display: block; font-weight: 600;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%; padding: 12px 14px;
+            border: 1px solid var(--border-lite); outline: none;
+            border-radius: 9px;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-family: 'Cairo', sans-serif; font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]:focus, input[type="password"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.12);
+        }
+        input::placeholder { color: var(--text-muted); }
+
+        .error { font-size: 11px; color: var(--danger); margin-top: 4px; min-height: 14px; }
+
+        /* ── Options ── */
+        .options {
+            display: flex; justify-content: space-between;
+            font-size: 13px; margin: 14px 0; color: var(--text-muted);
+        }
+        .options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        input[type="checkbox"] { accent-color: var(--primary); width: 15px; height: 15px; }
+
+        /* ── Login button ── */
+        #loginBtn {
+            width: 100%; padding: 13px;
+            border: none; border-radius: 9px; cursor: pointer;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: #fff; font-weight: 700; font-size: 15px;
+            font-family: 'Cairo', sans-serif;
+            margin-top: 8px;
+            box-shadow: 0 4px 20px var(--primary-glow);
+            transition: all 0.25s;
+        }
+        #loginBtn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px var(--primary-glow); }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+            background: var(--primary); color: #fff;
+            padding: 12px 28px; border-radius: 50px;
+            font-weight: 700; font-size: 14px;
+            box-shadow: 0 8px 30px var(--primary-glow);
+            z-index: 100; transition: bottom 0.5s cubic-bezier(0.68,-0.55,0.265,1.55);
+            font-family: 'Cairo', sans-serif;
+        }
+        #toast.show { bottom: 30px; }
+
+        body.en { direction: ltr; }
+        body.ar { direction: rtl; }
+    </style>
+</head>
+<body class="ar">
+
+    <!-- About link — متاح هنا في صفحة الدخول -->
+    <a href="about.html" class="about-link">ℹ️ About System</a>
+
+    <button class="lang-switch" onclick="toggleLang()">English</button>
+    <canvas id="bg"></canvas>
+    <div id="toast"></div>
+
+    <div class="wrapper">
+        <div class="left">
+            <!-- Eye SVG بالألوان الجديدة -->
+            <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/>
+                <circle cx="12" cy="12" r="3" fill="#10b981" fill-opacity="0.3"/>
+                <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
+            </svg>
+            <h1 id="t-title">الرقيب الذكي</h1>
+            <p id="t-desc">نظام مراقبة الامتحانات المدعوم بالذكاء الاصطناعي.</p>
+        </div>
+
+        <div class="card">
+            <h2 id="t-login">تسجيل الدخول</h2>
+            <div class="sub" id="t-sub">أدخل بياناتك للوصول إلى الاختبار</div>
+
+            <form id="form">
+                <div class="input-group">
+                    <label id="t-email-label">البريد الإلكتروني</label>
+                    <input type="text" id="email" placeholder="email@test.com">
+                    <div class="error" id="emailErr"></div>
+                </div>
+                <div class="input-group">
+                    <label id="t-pass-label">كلمة المرور</label>
+                    <input type="password" id="password" placeholder="••••••••">
+                    <div class="error" id="passErr"></div>
+                </div>
+                <div class="options">
+                    <label><input type="checkbox" id="remember"> <span id="t-remember">تذكرني</span></label>
+                </div>
+                <button type="submit" id="loginBtn">دخول المنصة ←</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            ar: { switch:"English", title:"الرقيب الذكي", desc:"نظام مراقبة الامتحانات المدعوم بالذكاء الاصطناعي.", login:"تسجيل الدخول", sub:"أدخل بياناتك للوصول إلى الاختبار", emailL:"البريد الإلكتروني", passL:"كلمة المرور", remember:"تذكرني", btn:"دخول المنصة ←", success:"تم تسجيل الدخول بنجاح! جاري التحويل...", errEmail:"بريد غير صحيح", errPass:"كلمة مرور قصيرة" },
+            en: { switch:"العربية", title:"AI MONITOR", desc:"AI-powered exam proctoring system.", login:"Sign In", sub:"Enter your details to access the exam", emailL:"Email Address", passL:"Password", remember:"Remember Me", btn:"Login to Platform →", success:"Login Successful! Redirecting...", errEmail:"Invalid Email", errPass:"Password too short" }
+        };
+
+        let currentLang = 'ar';
+        const form = document.getElementById("form");
+        const emailInp = document.getElementById("email");
+        const passInp  = document.getElementById("password");
+        const rememberChkbx = document.getElementById("remember");
+
+        function toggleLang() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.body.className = currentLang;
+            const t = translations[currentLang];
+            document.querySelector('.lang-switch').innerText = t.switch;
+            document.getElementById('t-title').innerText = t.title;
+            document.getElementById('t-desc').innerText  = t.desc;
+            document.getElementById('t-login').innerText = t.login;
+            document.getElementById('t-sub').innerText   = t.sub;
+            document.getElementById('t-email-label').innerText = t.emailL;
+            document.getElementById('t-pass-label').innerText  = t.passL;
+            document.getElementById('t-remember').innerText    = t.remember;
+            document.getElementById('loginBtn').innerText      = t.btn;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3000);
+        }
+
+        window.addEventListener("load", () => {
+            if (localStorage.getItem("rememberMe") === "true") {
+                emailInp.value = localStorage.getItem("userEmail") || '';
+                passInp.value  = localStorage.getItem("userPass")  || '';
+                rememberChkbx.checked = true;
+            }
+        });
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const t = translations[currentLang];
+            document.getElementById("emailErr").innerText = "";
+            document.getElementById("passErr").innerText  = "";
+
+            if (!emailInp.value.includes("@")) {
+                document.getElementById("emailErr").innerText = t.errEmail; return;
+            }
+            if (passInp.value.length < 6) {
+                document.getElementById("passErr").innerText = t.errPass; return;
+            }
+
+            if (rememberChkbx.checked) {
+                localStorage.setItem("userEmail",  emailInp.value);
+                localStorage.setItem("userPass",   passInp.value);
+                localStorage.setItem("rememberMe", "true");
+            } else {
+                localStorage.removeItem("userEmail");
+                localStorage.removeItem("userPass");
+                localStorage.setItem("rememberMe", "false");
+            }
+
+            localStorage.setItem("userName", emailInp.value.split("@")[0]);
+            showToast(t.success);
+            setTimeout(() => { window.location.href = "exam.html"; }, 2000);
+        });
+
+        // ── Particle background بألوان الـ theme الجديد ──
+        const canvas = document.getElementById('bg');
+        const ctx    = canvas.getContext('2d');
+        let particles = [];
+
+        function initCanvas() {
+            canvas.width  = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x      = Math.random() * canvas.width;
+                this.y      = Math.random() * canvas.height;
+                this.size   = Math.random() * 1.8 + 0.3;
+                this.speedX = (Math.random() - 0.5) * 0.6;
+                this.speedY = (Math.random() - 0.5) * 0.6;
+                // خليط من الأخضر والذهبي
+                this.color  = Math.random() > 0.3
+                    ? `rgba(16,185,129,${Math.random() * 0.35 + 0.1})`
+                    : `rgba(245,158,11,${Math.random() * 0.25 + 0.05})`;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x > canvas.width  || this.x < 0) this.speedX *= -1;
+                if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        for (let i = 0; i < 90; i++) particles.push(new Particle());
+        animate();
+    </script>
+</body>
+</html>

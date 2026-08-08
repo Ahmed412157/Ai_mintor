@@ -1,0 +1,72 @@
+[
+  {
+    "id": 1,
+    "question": "Choose the correct sentence:",
+    "options": [
+      "She go to school every day.",
+      "She goes to school every day.",
+      "She going to school every day.",
+      "She gone to school every day."
+    ],
+    "answer": 1
+  },
+  {
+    "id": 2,
+    "question": "What is the past tense of 'eat'?",
+    "options": ["eated", "ate", "eaten", "eating"],
+    "answer": 1
+  },
+  {
+    "id": 3,
+    "question": "Choose the correct word: I have _____ homework to do.",
+    "options": ["many", "much", "few", "little"],
+    "answer": 1
+  },
+  {
+    "id": 4,
+    "question": "Which word is a synonym of 'happy'?",
+    "options": ["sad", "angry", "joyful", "tired"],
+    "answer": 2
+  },
+  {
+    "id": 5,
+    "question": "Choose the correct preposition: He is good _____ math.",
+    "options": ["in", "at", "on", "for"],
+    "answer": 1
+  },
+  {
+    "id": 6,
+    "question": "What is the plural of 'child'?",
+    "options": ["childs", "childes", "children", "childrens"],
+    "answer": 2
+  },
+  {
+    "id": 7,
+    "question": "Choose the correct sentence:",
+    "options": [
+      "I didn't went to school.",
+      "I didn't go to school.",
+      "I don't went to school.",
+      "I not go to school."
+    ],
+    "answer": 1
+  },
+  {
+    "id": 8,
+    "question": "Which word is an antonym of 'big'?",
+    "options": ["large", "huge", "small", "tall"],
+    "answer": 2
+  },
+  {
+    "id": 9,
+    "question": "Choose the correct article: _____ apple a day keeps the doctor away.",
+    "options": ["A", "An", "The", "No article"],
+    "answer": 1
+  },
+  {
+    "id": 10,
+    "question": "Complete the sentence: She _____ watching TV now.",
+    "options": ["is", "are", "am", "be"],
+    "answer": 0
+  }
+]

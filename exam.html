@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Monitor - Exam Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd" crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chatbot.css">
+
+    <style>
+        /* ── Onboarding overlay ── */
+        #onboarding-overlay {
+            position: fixed; inset: 0;
+            background: rgba(8,14,10,0.92);
+            backdrop-filter: blur(14px);
+            z-index: 9000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+            animation: ob-in 0.4s ease;
+        }
+        #onboarding-overlay.hidden { display: none; }
+
+        @keyframes ob-in {
+            from { opacity:0; transform:scale(0.97); }
+            to   { opacity:1; transform:scale(1); }
+        }
+
+        #onboarding-modal {
+            background: #141a16;
+            border: 1px solid rgba(16,185,129,0.20);
+            border-radius: 20px;
+            width: 100%; max-width: 900px; max-height: 94vh;
+            overflow-y: auto;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 0 1px rgba(16,185,129,0.08), 0 40px 80px rgba(0,0,0,0.7);
+        }
+
+        /* Header */
+        .ob-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 24px; border-bottom: 1px solid rgba(16,185,129,0.10);
+            flex-wrap: wrap; gap: 12px;
+            background: linear-gradient(135deg, rgba(16,185,129,0.06), transparent);
+            border-radius: 20px 20px 0 0;
+        }
+        .ob-logo { display:flex; align-items:center; gap:10px; }
+        .ob-logo-title {
+            font-size:18px; font-weight:900;
+            background: linear-gradient(135deg,#34d399,#fbbf24);
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+        }
+        .ob-logo-sub { font-size:10px; color:#4b7c68; margin-top:2px; }
+        .ob-exam-info {
+            display:flex; align-items:center;
+            background:#1c2620; border:1px solid rgba(16,185,129,0.12);
+            border-radius:8px; overflow:hidden;
+        }
+        .ob-info-item { display:flex; flex-direction:column; align-items:center; padding:8px 16px; gap:3px; }
+        .ob-info-sep  { width:1px; height:30px; background:rgba(16,185,129,0.12); }
+        .ob-info-label { font-size:10px; color:#4b7c68; }
+        .ob-info-value { font-size:13px; font-weight:700; color:#ecfdf5; }
+
+        /* Body */
+        .ob-body { display:flex; flex:1; }
+
+        .ob-camera-col {
+            width:240px; min-width:200px;
+            padding:20px 16px;
+            border-left:1px solid rgba(16,185,129,0.10);
+            display:flex; flex-direction:column; gap:10px;
+        }
+        .ob-rules-col {
+            flex:1; padding:20px 20px 16px;
+            display:flex; flex-direction:column; gap:10px;
+        }
+        .ob-section-label {
+            font-size:10px; font-weight:700; color:#4b7c68;
+            letter-spacing:1px; text-transform:uppercase; margin-bottom:4px;
+        }
+
+        /* Camera preview */
+        .ob-camera-box {
+            position:relative; border-radius:12px; overflow:hidden;
+            background:#000; aspect-ratio:4/3;
+            border:2px solid rgba(16,185,129,0.20);
+            transition:border-color 0.4s, box-shadow 0.4s;
+        }
+        .ob-camera-box.cam-ok {
+            border-color:#10b981;
+            box-shadow:0 0 20px rgba(16,185,129,0.25);
+        }
+        .ob-camera-box.cam-fail   { border-color:#ef4444; }
+        .ob-camera-box.cam-multi  { border-color:#f59e0b; box-shadow:0 0 20px rgba(245,158,11,0.20); }
+
+        #ob-preview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+
+        /* Face ring */
+        .ob-face-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+        .ob-face-ring { width:80px; height:100px; border:2px dashed rgba(255,255,255,0.15); border-radius:50%; transition:all 0.3s; }
+        .ob-face-ring.ring-ok   { border-color:#10b981; border-style:solid; animation:ring-pulse 2s infinite; }
+        .ob-face-ring.ring-multi{ border-color:#f59e0b; border-style:solid; }
+        @keyframes ring-pulse { 0%,100%{box-shadow:0 0 0 4px rgba(16,185,129,0.15)} 50%{box-shadow:0 0 0 8px rgba(16,185,129,0.05)} }
+
+        /* Camera status bar */
+        .ob-cam-status {
+            position:absolute; bottom:0; left:0; right:0;
+            padding:6px 10px; display:flex; align-items:center; gap:6px;
+            font-size:11px; font-weight:600; backdrop-filter:blur(6px);
+        }
+        .ob-cam-status.checking { background:rgba(8,14,10,0.85); color:#4b7c68; }
+        .ob-cam-status.ok       { background:rgba(16,185,129,0.18); color:#10b981; }
+        .ob-cam-status.fail     { background:rgba(239,68,68,0.18); color:#ef4444; }
+        .ob-cam-status.multi    { background:rgba(245,158,11,0.18); color:#f59e0b; }
+        .ob-cam-dot { width:7px; height:7px; border-radius:50%; background:currentColor; animation:dot-blink 1.2s infinite; }
+        @keyframes dot-blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+        /* Face status badge */
+        .ob-face-status {
+            display:flex; align-items:center; gap:8px; padding:8px 12px;
+            border-radius:8px; font-size:12px; font-weight:700;
+            border:1px solid transparent; transition:all 0.3s;
+        }
+        .ob-face-status.neutral  { background:#1c2620; border-color:rgba(16,185,129,0.10); color:#4b7c68; }
+        .ob-face-status.ok       { background:rgba(16,185,129,0.10); border-color:rgba(16,185,129,0.30); color:#10b981; }
+        .ob-face-status.multi    { background:rgba(245,158,11,0.10); border-color:rgba(245,158,11,0.30); color:#f59e0b; }
+        .ob-face-status.none     { background:rgba(239,68,68,0.10);  border-color:rgba(239,68,68,0.30);  color:#ef4444; }
+        .ob-camera-hint { font-size:10px; color:#4b7c68; text-align:center; line-height:1.5; }
+
+        /* Rules */
+        .ob-rules-list { display:flex; flex-direction:column; gap:6px; flex:1; }
+        .ob-rule { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:6px; border:1px solid transparent; }
+        .ob-rule.warn     { background:rgba(245,158,11,0.08); border-color:rgba(245,158,11,0.25); }
+        .ob-rule.critical { background:rgba(239,68,68,0.08);  border-color:rgba(239,68,68,0.25); }
+        .ob-rule-badge { font-size:9px; font-weight:700; padding:2px 7px; border-radius:20px; white-space:nowrap; }
+        .ob-rule-badge.warn     { background:#f59e0b; color:#000; }
+        .ob-rule-badge.critical { background:#ef4444; color:#fff; }
+        .ob-rule-text { font-size:12px; color:#ecfdf5; line-height:1.4; }
+
+        /* Score legend */
+        .ob-score-legend { margin-top:4px; }
+        .ob-legend-label { font-size:10px; color:#4b7c68; margin-bottom:6px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; }
+        .ob-legend-bar { display:flex; border-radius:6px; overflow:hidden; border:1px solid rgba(16,185,129,0.10); font-size:10px; text-align:center; }
+        .ob-legend-seg { flex:1; padding:7px 4px; font-weight:700; line-height:1.4; }
+        .ob-legend-seg span { display:block; font-size:9px; opacity:0.7; font-weight:400; }
+        .ob-legend-seg.safe     { background:rgba(16,185,129,0.10); color:#10b981; }
+        .ob-legend-seg.warn     { background:rgba(245,158,11,0.10); color:#f59e0b; }
+        .ob-legend-seg.critical { background:rgba(239,68,68,0.10);  color:#ef4444; }
+
+        /* Footer */
+        .ob-footer {
+            padding:16px 24px; border-top:1px solid rgba(16,185,129,0.10);
+            border-radius:0 0 20px 20px;
+            background:rgba(8,14,10,0.4);
+            display:flex; flex-direction:column; gap:10px;
+        }
+        #ob-multi-warn {
+            background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.30);
+            color:#f59e0b; border-radius:6px; padding:8px 14px;
+            font-size:12px; font-weight:700; text-align:center;
+            animation:flash-warn 1s infinite;
+        }
+        @keyframes flash-warn { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+        .ob-footer-row { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+
+        .ob-checkbox-label {
+            display:flex; align-items:flex-start; gap:10px; cursor:pointer;
+            font-size:12px; color:#6ee7b7; line-height:1.5; flex:1; user-select:none;
+        }
+        .ob-checkbox-label input { display:none; }
+        .ob-checkmark {
+            width:18px; height:18px; min-width:18px;
+            border:2px solid rgba(16,185,129,0.30); border-radius:4px;
+            background:#1c2620; transition:all 0.2s; margin-top:2px; position:relative;
+        }
+        .ob-checkbox-label input:checked + .ob-checkmark { background:#10b981; border-color:#10b981; }
+        .ob-checkbox-label input:checked + .ob-checkmark::after {
+            content:'✓'; position:absolute; inset:0;
+            display:flex; align-items:center; justify-content:center;
+            color:#fff; font-size:12px; font-weight:700;
+        }
+        .ob-checkbox-label input:disabled + .ob-checkmark { opacity:0.35; cursor:not-allowed; }
+
+        #ob-start-btn {
+            padding:11px 22px;
+            background:linear-gradient(135deg,#059669,#10b981);
+            color:#fff; border:none; border-radius:8px;
+            font-family:'Cairo',sans-serif; font-size:13px; font-weight:700;
+            cursor:pointer; transition:all 0.25s; white-space:nowrap;
+            display:flex; align-items:center; gap:8px;
+            box-shadow:0 4px 20px rgba(16,185,129,0.35);
+        }
+        #ob-start-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 28px rgba(16,185,129,0.40); }
+        #ob-start-btn:disabled { background:#1c2620; color:#4b7c68; cursor:not-allowed; box-shadow:none; transform:none; }
+        .ob-cd-badge { background:rgba(255,255,255,0.12); padding:2px 8px; border-radius:20px; font-size:11px; }
+    </style>
+</head>
+<body>
+
+    <!-- ══ ONBOARDING MODAL ══ -->
+    <div id="onboarding-overlay">
+        <div id="onboarding-modal">
+
+            <div class="ob-header">
+                <div class="ob-logo">
+                    <span style="font-size:26px;">🎓</span>
+                    <div>
+                        <div class="ob-logo-title">AI Monitor</div>
+                        <div class="ob-logo-sub">نظام المراقبة الذكي</div>
+                    </div>
+                </div>
+                <div class="ob-exam-info">
+                    <div class="ob-info-item">
+                        <span class="ob-info-label">مدة الامتحان</span>
+                        <span class="ob-info-value">30 دقيقة</span>
+                    </div>
+                    <div class="ob-info-sep"></div>
+                    <div class="ob-info-item">
+                        <span class="ob-info-label">عدد الأسئلة</span>
+                        <span class="ob-info-value" id="ob-question-count">—</span>
+                    </div>
+                    <div class="ob-info-sep"></div>
+                    <div class="ob-info-item">
+                        <span class="ob-info-label">التاريخ</span>
+                        <span class="ob-info-value" id="ob-date">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ob-body">
+
+                <!-- كاميرا المعاينة -->
+                <div class="ob-camera-col">
+                    <div class="ob-section-label">📷 معاينة الكاميرا</div>
+                    <div class="ob-camera-box" id="ob-camera-box">
+                        <video id="ob-preview" autoplay playsinline muted></video>
+                        <div class="ob-face-overlay">
+                            <div class="ob-face-ring" id="ob-face-ring"></div>
+                        </div>
+                        <div class="ob-cam-status checking" id="ob-cam-status">
+                            <span class="ob-cam-dot"></span>
+                            <span id="ob-cam-text">جاري تشغيل الكاميرا...</span>
+                        </div>
+                    </div>
+                    <div class="ob-face-status neutral" id="ob-face-status">
+                        <span id="ob-face-icon">⏳</span>
+                        <span id="ob-face-msg">جاري الكشف عن الوجه...</span>
+                    </div>
+                    <p class="ob-camera-hint">تأكد من ظهور وجهك بوضوح وإضاءة كافية</p>
+                </div>
+
+                <!-- القواعد -->
+                <div class="ob-rules-col">
+                    <div class="ob-section-label">🚨 قواعد المراقبة</div>
+                    <div class="ob-rules-list">
+                        <div class="ob-rule warn"><div class="ob-rule-badge warn">تحذير</div><div class="ob-rule-text">النظر بعيداً عن الشاشة لأكثر من ١.٢ ثانية</div></div>
+                        <div class="ob-rule warn"><div class="ob-rule-badge warn">تحذير</div><div class="ob-rule-text">تحريك الرأس يميناً أو يساراً أو للأعلى أو للأسفل</div></div>
+                        <div class="ob-rule warn"><div class="ob-rule-badge warn">تحذير</div><div class="ob-rule-text">الكلام أو التحدث أثناء الامتحان</div></div>
+                        <div class="ob-rule warn"><div class="ob-rule-badge warn">تحذير</div><div class="ob-rule-text">إغلاق العينين لفترة مطوّلة</div></div>
+                        <div class="ob-rule critical"><div class="ob-rule-badge critical">إنهاء فوري</div><div class="ob-rule-text">وجود أكثر من شخص أمام الكاميرا</div></div>
+                        <div class="ob-rule critical"><div class="ob-rule-badge critical">إنهاء فوري</div><div class="ob-rule-text">رصد جهاز محمول أو كتاب أو لابتوب</div></div>
+                        <div class="ob-rule critical"><div class="ob-rule-badge critical">إنهاء فوري</div><div class="ob-rule-text">الخروج من وضع ملء الشاشة أو تغيير التاب</div></div>
+                        <div class="ob-rule critical"><div class="ob-rule-badge critical">إنهاء فوري</div><div class="ob-rule-text">تجاوز ٥ تحذيرات أو وصول نقاط الغش لـ ١٠٠</div></div>
+                    </div>
+
+                    <div class="ob-score-legend">
+                        <div class="ob-legend-label">مستويات درجة الغش</div>
+                        <div class="ob-legend-bar">
+                            <div class="ob-legend-seg safe">آمن<br><span>0–50</span></div>
+                            <div class="ob-legend-seg warn">تحذير<br><span>50–80</span></div>
+                            <div class="ob-legend-seg critical">حرج<br><span>80–100</span></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="ob-footer">
+                <div id="ob-multi-warn" class="hidden">⚠️ يوجد أكثر من شخص أمام الكاميرا — يجب أن يكون وجه واحد فقط</div>
+                <div class="ob-footer-row">
+                    <label class="ob-checkbox-label">
+                        <input type="checkbox" id="ob-agree-check" disabled>
+                        <span class="ob-checkmark"></span>
+                        أقرّ بأنني قرأت جميع قواعد المراقبة وأوافق على الخضوع لها طوال فترة الامتحان
+                    </label>
+                    <button id="ob-start-btn" disabled>
+                        <span id="ob-btn-text">في انتظار الكشف عن وجهك...</span>
+                        <span id="ob-btn-cd" class="ob-cd-badge hidden">⏳ <span id="ob-cd-num">5</span></span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- ══════════════════════════════ -->
+
+    <div id="cheat-warning"></div>
+
+    <a href="about.html" id="about-nav-btn" style="
+        position:fixed; top:16px; left:16px; z-index:1000;
+        background:rgba(20,26,22,0.8); backdrop-filter:blur(10px);
+        color:#4b7c68; padding:7px 16px; border-radius:20px;
+        border:1px solid rgba(16,185,129,0.20);
+        text-decoration:none; font-weight:600; font-size:12px;
+        transition:all 0.2s; font-family:'Cairo',sans-serif;
+        pointer-events: none; opacity: 0.4;
+    " id="about-nav-btn">ℹ️ About System</a>
+
+    <div class="container">
+        <div class="camera-side">
+            <div class="system-box">
+                ⏱ <span id="timer-display">00:00</span>
+                ⚠ <span id="disconnect-display">0</span>/5
+                🔋 <span id="battery-level">--</span>
+                🌐 <span id="connection-status">--</span>
+            </div>
+
+            <!-- ── Feature 9: لوحة المراقبة الحية ── -->
+            <div id="monitor-panel" style="
+                background:rgba(20,26,22,0.8); border:1px solid rgba(16,185,129,0.15);
+                border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:8px;
+            ">
+                <div style="font-size:10px; color:#4b7c68; font-weight:700; letter-spacing:1px; text-transform:uppercase;">نقاط الغش</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="flex:1; height:6px; background:#1c2620; border-radius:3px; overflow:hidden;">
+                        <div id="score-bar-fill" style="height:100%; width:0%; border-radius:3px; background:#10b981; transition:width 0.5s, background 0.5s;"></div>
+                    </div>
+                    <span id="score-bar-num" style="font-size:12px; font-weight:700; color:#10b981; min-width:36px; text-align:left;">0/100</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <span style="font-size:10px; color:#4b7c68;">تحذيرات:</span>
+                    <div id="warn-dots" style="display:flex; gap:4px;"></div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;" id="status-indicators">
+                    <span class="si-tag" id="si-face"  title="الوجه">👤 ✅</span>
+                    <span class="si-tag" id="si-gaze"  title="النظرة">👁 ✅</span>
+                    <span class="si-tag" id="si-head"  title="الرأس">🤔 ✅</span>
+                    <span class="si-tag" id="si-talk"  title="الكلام">🎤 ✅</span>
+                    <span class="si-tag" id="si-eyes"  title="العيون">😑 ✅</span>
+                </div>
+            </div>
+
+            <div class="camera-container">
+                <video id="webcam" autoplay playsinline></video>
+                <canvas id="ai-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="questions">
+            <h2 id="question-text">جاري تحميل الأسئلة...</h2>
+            <div id="options-container"></div>
+            <div class="questions-footer">
+                <div class="questions-buttons">
+                    <button id="prev-btn">السابق</button>
+                    <button id="next-btn">التالي</button>
+                    <button id="submit-btn" class="danger">إنهاء الامتحان</button>
+                </div>
+                <progress id="progress-bar" value="0" max="100"></progress>
+            </div>
+        </div>
+    </div>
+
+    <div id="chatToggle">💬</div>
+    <div id="chatbot" class="hidden">
+        <div id="chatHeader">الدعم الفني <span id="closeChat">✖</span></div>
+        <div id="chatMessages"></div>
+        <input type="text" id="chatInput" placeholder="اكتب سؤالك هنا...">
+    </div>
+
+    <canvas id="stars-canvas"></canvas>
+
+    <style>
+        .si-tag { font-size:11px; padding:2px 7px; border-radius:20px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); transition:all 0.3s; }
+        .si-tag.bad { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.30); }
+    </style>
+
+    <script src="js/stars.js"></script>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

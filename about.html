@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="main-html">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About Us - AI Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg-base:        #0e1210;
+    --bg-card:        #141a16;
+    --bg-elevated:    #1c2620;
+    --primary:        #10b981;
+    --primary-lite:   #34d399;
+    --primary-dark:   #059669;
+    --primary-dim:    rgba(16,185,129,0.12);
+    --primary-border: rgba(16,185,129,0.30);
+    --primary-glow:   rgba(16,185,129,0.35);
+    --accent:         #f59e0b;
+    --accent-lite:    #fbbf24;
+    --accent-dim:     rgba(245,158,11,0.12);
+    --accent-border:  rgba(245,158,11,0.30);
+    --secondary:      #34d399;
+    --text-primary:   #ecfdf5;
+    --text-secondary: #6ee7b7;
+    --text-muted:     #4b7c68;
+    --border:         rgba(16,185,129,0.10);
+    --border-lite:    rgba(16,185,129,0.20);
+    --glass:          rgba(20,26,22,0.75);
+    --hover-card:     rgba(16,185,129,0.15);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo','Segoe UI',sans-serif; }
+
+body {
+    background: var(--bg-base); color: var(--text-primary);
+    line-height: 1.6; overflow-x: hidden;
+}
+
+body::before {
+    content: ''; position: fixed; inset: 0;
+    background:
+        radial-gradient(ellipse 70% 50% at 15% 10%, rgba(16,185,129,0.08) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 90%, rgba(245,158,11,0.07) 0%, transparent 65%);
+    pointer-events: none; z-index: 0;
+}
+
+canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; }
+
+/* ── Lang switch ── */
+.lang-switch { position:fixed; top:20px; left:20px; z-index:100; }
+.lang-btn {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color:#fff; border:none; padding:10px 20px; border-radius:30px;
+    cursor:pointer; font-weight:700; font-family:'Cairo',sans-serif; font-size:13px;
+    box-shadow:0 4px 15px var(--primary-glow); transition:all 0.2s;
+}
+.lang-btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px var(--primary-glow); }
+
+/* ── Back button ── */
+#back-to-exam {
+    position:fixed; bottom:20px; left:20px; z-index:9999;
+    background: var(--bg-elevated);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+    padding:11px 22px; border-radius:30px;
+    text-decoration:none; font-weight:700; font-size:13px;
+    display:flex; align-items:center; gap:8px;
+    transition:all 0.2s;
+    box-shadow:0 4px 15px rgba(0,0,0,0.3);
+}
+#back-to-exam:hover { background:var(--primary-dim); box-shadow:0 4px 20px var(--primary-glow); }
+
+/* ── Container ── */
+.container { max-width:1200px; margin:0 auto; padding:40px 20px; position:relative; z-index:1; }
+
+/* ── Intro ── */
+.intro-section {
+    text-align:center; margin-bottom:70px; padding:40px;
+    background: var(--glass); backdrop-filter:blur(15px);
+    border-radius:24px;
+    border:1px solid var(--border-lite);
+    box-shadow:0 0 0 1px rgba(16,185,129,0.05), 0 20px 50px rgba(0,0,0,0.4);
+}
+
+.intro-section h1 {
+    font-size:2.4rem; font-weight:900; margin-bottom:16px;
+    background:linear-gradient(135deg, var(--primary-lite), var(--accent-lite));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+
+.intro-section p { color:var(--text-muted); font-size:1rem; max-width:700px; margin:0 auto 30px; }
+
+/* ── Features grid ── */
+.features-grid:hover .feature-item { opacity:0.3; filter:blur(2px); }
+.features-grid .feature-item:hover { opacity:1; filter:blur(0); transform:scale(1.04); background:var(--hover-card); }
+
+.features-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:16px; margin-top:24px; text-align:right;
+}
+.feature-item {
+    background:rgba(16,185,129,0.04); padding:16px; border-radius:12px;
+    border-right:4px solid var(--primary); cursor:pointer;
+    transition:all 0.3s; color:var(--text-primary); font-size:14px;
+}
+
+/* ── Team ── */
+.team-section { margin-bottom:70px; }
+.team-title {
+    text-align:center; font-size:2.2rem; font-weight:900; margin-bottom:40px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-lite));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.team-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:28px; }
+
+.card-container { height:380px; perspective:1200px; }
+.card-inner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform 0.7s cubic-bezier(0.4,0,0.2,1); }
+.card-container:hover .card-inner { transform:rotateY(180deg); }
+
+.card-front, .card-back {
+    position:absolute; width:100%; height:100%; backface-visibility:hidden;
+    border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:1px solid var(--border-lite);
+}
+.card-front { background:var(--glass); backdrop-filter:blur(10px); }
+.card-back {
+    background:linear-gradient(135deg, var(--primary-dark), #064e3b);
+    transform:rotateY(180deg); padding:28px; text-align:center;
+}
+
+.member-img {
+    width:140px; height:140px; border-radius:50%; margin-bottom:18px;
+    border:3px solid var(--primary); object-fit:cover;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4), 0 0 0 6px rgba(16,185,129,0.08);
+}
+.card-front h3 { font-size:1.4rem; color:var(--text-primary); margin-bottom:5px; font-weight:700; }
+.card-front p  { color:var(--secondary); font-weight:600; font-size:13px; }
+.card-back h3  { margin-bottom:14px; color:#fff; border-bottom:2px solid var(--accent); padding-bottom:6px; font-size:1.1rem; }
+.card-back p   { font-size:0.9rem; line-height:1.75; color:#d1fae5; }
+
+/* ── Partners ── */
+.partners { display:flex; justify-content:center; gap:50px; align-items:center; flex-wrap:wrap; margin-top:40px; }
+.partner-link img { height:85px; transition:0.4s; filter:drop-shadow(0 0 5px rgba(16,185,129,0.1)); opacity:0.75; }
+.partner-link img:hover { transform:scale(1.15); opacity:1; filter:drop-shadow(0 0 20px var(--primary-glow)); }
+
+/* ── Tech section ── */
+.tech-section { text-align:center; margin-top:60px; padding-top:40px; border-top:1px solid var(--border); }
+.icon-group { display:flex; justify-content:center; gap:35px; flex-wrap:wrap; margin-bottom:50px; }
+.tech-icon { filter:grayscale(1) invert(1); opacity:0.45; width:52px; transition:0.4s; cursor:help; }
+.tech-icon:hover { filter:grayscale(0) brightness(1.1); opacity:1; transform:scale(1.25) rotate(8deg); }
+</style>
+</head>
+<body>
+
+<a href="exam.html" id="back-to-exam">
+    <span>←</span> Back to Exam
+</a>
+
+<div class="lang-switch">
+    <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">English</button>
+</div>
+
+<canvas id="bg"></canvas>
+
+<div class="container">
+    <section class="intro-section">
+        <h1 id="introTitle">عن نظام الرقيب الذكي</h1>
+        <p id="introDesc">منصة رقمية رائدة تستخدم الذكاء الاصطناعي لضمان بيئة اختبار عادلة ونزيهة، حيث ندمج تكنولوجيا الرؤية الحاسوبية مع واجهات مستخدم تفاعلية.</p>
+        <div class="features-grid" id="featuresGrid"></div>
+    </section>
+
+    <section class="team-section">
+        <h2 class="team-title" id="teamTitle">فريق التطوير</h2>
+        <div class="team-grid" id="teamGrid"></div>
+    </section>
+
+    <section class="tech-section">
+        <div class="icon-group">
+            <img class="tech-icon" src="https://cdn-icons-png.flaticon.com/512/732/732212.png" title="HTML5">
+            <img class="tech-icon" src="https://cdn-icons-png.flaticon.com/512/732/732190.png" title="CSS3">
+            <img class="tech-icon" src="https://cdn-icons-png.flaticon.com/512/5968/5968292.png" title="JavaScript">
+            <img class="tech-icon" src="https://cdn-icons-png.flaticon.com/512/2103/2103633.png" title="Computer Vision">
+            <img class="tech-icon" src="https://cdn-icons-png.flaticon.com/512/4712/4712035.png" title="Chatbot">
+        </div>
+        <div class="partners">
+            <a href="https://sphinx.edu.eg" target="_blank" class="partner-link">
+                <img src="./img/ImageHandler.png" alt="Sphinx University">
+            </a>
+            <a href="https://iti.gov.eg" target="_blank" class="partner-link">
+                <img src="./img/ITI.png" alt="ITI">
+            </a>
+        </div>
+    </section>
+</div>
+
+<script>
+let currentLang = 'ar';
+
+const translations = {
+    ar: {
+        btn: "English", introTitle: "عن نظام الرقيب الذكي",
+        introDesc: "منصة رقمية رائدة تستخدم الذكاء الاصطناعي لضمان بيئة اختبار عادلة ونزيهة، حيث ندمج تكنولوجيا الرؤية الحاسوبية مع واجهات مستخدم تفاعلية.",
+        teamTitle: "فريق التطوير",
+        features: [
+            { icon:"🔍", t:"تتبع العين",          d:"تحليل اتجاه النظر لكشف الغش." },
+            { icon:"🗣️", t:"التعرف على الصوت",   d:"كشف الهمس والتحدث أثناء اللجنة." },
+            { icon:"👥", t:"كشف العناصر",         d:"رصد الهواتف أو الأشخاص الإضافيين." },
+            { icon:"🤖", t:"دعم فني",             d:"مساعد ذكي مدمج لحل مشاكل الطالب." }
+        ],
+        team: [
+            { name:"Ali Sayed",      role:"AI Lead & System Architect",  backT:"Programming tasks", backD:'"Lead the development of the core Computer Vision engine, specializing in real-time gaze tracking and behavior analysis."', img:"member1.jpg" },
+            { name:"George Emeel",   role:"Dynamic Web Developer",       backT:"Programming tasks", backD:'"Developed the interactive Chatbot using JSON data structures. Implemented AJAX techniques for asynchronous data fetching."', img:"member2.jpg" },
+            { name:"Ahmed Zakaria",  role:"Logic Developer",             backT:"Programming tasks", backD:'"Specialized in developing the anti-cheating logic and real-time alert systems for multiple person recognition."', img:"member3.jpg" },
+            { name:"Ahmed Mohammed", role:"Frontend Specialist",         backT:"Programming tasks", backD:'"Focused on building the responsive user interface and implementing security protocols to prevent data tampering."', img:"member4.jpg" }
+        ]
+    },
+    en: {
+        btn: "العربية", introTitle: "About AI Monitor",
+        introDesc: "A leading digital platform using AI to ensure a fair testing environment by integrating computer vision with interactive interfaces.",
+        teamTitle: "Development Team",
+        features: [
+            { icon:"🔍", t:"Gaze Tracking",    d:"Analyzing eye direction to detect cheating." },
+            { icon:"🗣️", t:"Voice Detection",  d:"Detecting whispering and talking during sessions." },
+            { icon:"👥", t:"Object Detection", d:"Detecting phones or extra persons." },
+            { icon:"🤖", t:"Tech Support",     d:"Integrated smart assistant to help students." }
+        ],
+        team: [
+            { name:"Ali Sayed",      role:"AI Lead & System Architect",  backT:"Programming tasks", backD:'"Lead the development of the core Computer Vision engine, specializing in real-time gaze tracking and behavior analysis."', img:"member1.jpg" },
+            { name:"George Emeel",   role:"Dynamic Web Developer",       backT:"Programming tasks", backD:'"Developed the interactive Chatbot using JSON data structures. Implemented AJAX techniques for asynchronous data fetching."', img:"member2.jpg" },
+            { name:"Ahmed Zakaria",  role:"Logic Developer",             backT:"Programming tasks", backD:'"Specialized in developing the anti-cheating logic and real-time alert systems for multiple person recognition."', img:"member3.jpg" },
+            { name:"Ahmed Mohammed", role:"Frontend Specialist",         backT:"Programming tasks", backD:'"Focused on building the responsive user interface and implementing security protocols to prevent data tampering."', img:"member4.jpg" }
+        ]
+    }
+};
+
+function toggleLanguage() {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    const html = document.getElementById('main-html');
+    html.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    html.lang = currentLang;
+    renderContent();
+}
+
+function renderContent() {
+    const t = translations[currentLang];
+    document.getElementById('langBtn').innerText    = t.btn;
+    document.getElementById('introTitle').innerText = t.introTitle;
+    document.getElementById('introDesc').innerText  = t.introDesc;
+    document.getElementById('teamTitle').innerText  = t.teamTitle;
+
+    document.getElementById('featuresGrid').innerHTML = t.features.map(f =>
+        `<div class="feature-item">${f.icon} <b>${f.t}:</b> ${f.d}</div>`
+    ).join('');
+
+    document.getElementById('teamGrid').innerHTML = t.team.map(m => `
+        <div class="card-container">
+            <div class="card-inner">
+                <div class="card-front">
+                    <img src="${m.img}" class="member-img" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=059669&color=fff&size=150'">
+                    <h3>${m.name}</h3>
+                    <p>${m.role}</p>
+                </div>
+                <div class="card-back">
+                    <h3>${m.backT}</h3>
+                    <p>${m.backD}</p>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Particle background
+const canvas = document.getElementById('bg');
+const ctx    = canvas.getContext('2d');
+let particles = [];
+
+function initCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+class Particle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x      = Math.random() * canvas.width;
+        this.y      = Math.random() * canvas.height;
+        this.size   = Math.random() * 1.5 + 0.3;
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+        this.color  = Math.random() > 0.3
+            ? `rgba(16,185,129,${Math.random() * 0.30 + 0.08})`
+            : `rgba(245,158,11,${Math.random() * 0.20 + 0.05})`;
+    }
+    update() {
+        this.x += this.speedX; this.y += this.speedY;
+        if (this.x > canvas.width)  this.x = 0;
+        if (this.x < 0)             this.x = canvas.width;
+        if (this.y > canvas.height) this.y = 0;
+        if (this.y < 0)             this.y = canvas.height;
+    }
+    draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+}
+
+window.addEventListener('resize', initCanvas);
+initCanvas();
+for (let i = 0; i < 90; i++) particles.push(new Particle());
+animate();
+renderContent();
+</script>
+</body>
+</html>
